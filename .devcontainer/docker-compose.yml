@@ -1,0 +1,62 @@
+version: "3.8"
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    volumes:
+      - ../..:/workspaces:cached
+
+    # Overrides default command so things don't shut down after the process ends.
+    command: sleep infinity
+
+    # Expose ports for MedusaJS development
+    ports:
+      - "9000:9000" # Medusa backend server and admin dashboard
+      - "8000:8000" # Next.js storefront (if used)
+      - "3000:3000" # Additional dev server port
+
+    # Connect to the database network
+    depends_on:
+      - db
+      - redis
+
+    # Environment variables for Medusa
+    environment:
+      - DATABASE_URL=postgres://medusa_user:medusa_pass@db:5432/medusa_db
+      - DB_NAME=medusa_db
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=supersecret
+      - COOKIE_SECRET=supersecret
+      - STORE_CORS=http://localhost:8000,https://docs.medusajs.com
+      - ADMIN_CORS=http://localhost:5173,http://localhost:9000,https://docs.medusajs.com
+      - AUTH_CORS=http://localhost:5173,http://localhost:9000,https://docs.medusajs.com
+      - NODE_ENV=development
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_PASSWORD: medusa_pass
+      POSTGRES_USER: medusa_user
+      POSTGRES_DB: medusa_db
+
+    # Expose PostgreSQL port for external connections
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres-data:
+  redis-data:
